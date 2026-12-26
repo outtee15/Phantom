@@ -29,10 +29,6 @@ local function reportError(msg)
 	end)
 end
 
-local function notify(msg)
-	print("[Anti-AFK] " .. msg)
-end
-
 local existing = env[FLAG]
 if existing and existing.player and existing.player.Parent then
 	reportError("Already running. Second instance cancelled.")
@@ -73,8 +69,6 @@ local ok, err = pcall(function()
 			end
 		end
 	end)
-
-	notify("Active. You will not be kicked for idling.")
 end)
 
 if not ok then
