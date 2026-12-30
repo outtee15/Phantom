@@ -17,6 +17,6 @@ This is a Custom UI Library that I was inspired by Ouroboros script hub (they st
 ## Valley Prison
 Loadstring:
 ```luau
-loadstring(game:HttpGet("https://raw.githubusercontent.com/outtee15/Phantom/refs/heads/main/ObfValleyPrison.lua"))()
+loadstring(game:HttpGet("https://raw.githubusercontent.com/outtee15/Phantom/refs/heads/main/ValleyPrison.lua"))()
 ```
 An older script of mine made for the V3 version of [Valley Prison](https://www.roblox.com/games/15784744207/Valley-Prison). It *should* still be undetected.
