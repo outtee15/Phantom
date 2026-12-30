@@ -3,9 +3,12 @@ if not game:IsLoaded() then
 end
 
 local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local VirtualUser = game:GetService("VirtualUser")
 local StarterGui = game:GetService("StarterGui")
 local TextChatService = game:GetService("TextChatService")
+
+local TARGET_PLACE_ID = 16732694052
 
 local env = (getgenv and getgenv()) or _G
 local FLAG = "__AntiAFK_Running"
@@ -62,6 +65,39 @@ local ok, err = pcall(function()
 			reportError("Failed to send anti-AFK input: " .. tostring(result))
 		end
 	end)
+
+	if game.PlaceId == TARGET_PLACE_ID then
+		if hookmetamethod and getnamecallmethod then
+			local eventsFolder = ReplicatedStorage:FindFirstChild("events")
+			local afkRemote = eventsFolder and eventsFolder:FindFirstChild("afk")
+
+			local oldNamecall
+			local hookFn = function(self, ...)
+				if not (checkcaller and checkcaller()) and getnamecallmethod() == "FireServer" then
+					if not afkRemote or not afkRemote.Parent then
+						eventsFolder = ReplicatedStorage:FindFirstChild("events")
+						afkRemote = eventsFolder and eventsFolder:FindFirstChild("afk")
+					end
+
+					if (afkRemote and self == afkRemote)
+						or (typeof(self) == "Instance"
+							and self.Name == "afk"
+							and self.Parent
+							and self.Parent.Name == "events"
+							and self.Parent.Parent == ReplicatedStorage)
+					then
+						return nil
+					end
+				end
+
+				return oldNamecall(self, ...)
+			end
+
+			oldNamecall = hookmetamethod(game, "__namecall", newcclosure and newcclosure(hookFn) or hookFn)
+		else
+			reportError("Executor does not support hookmetamethod/getnamecallmethod for afk remote hook.")
+		end
+	end
 
 	player.AncestryChanged:Connect(function(_, parent)
 		if not parent then
