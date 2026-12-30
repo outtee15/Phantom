@@ -8,7 +8,7 @@ local VirtualUser = game:GetService("VirtualUser")
 local StarterGui = game:GetService("StarterGui")
 local TextChatService = game:GetService("TextChatService")
 
-local TARGET_PLACE_ID = 16732694052
+local TARGET_GAME_ID = 5750914919
 
 local env = (getgenv and getgenv()) or _G
 local FLAG = "__AntiAFK_Running"
@@ -66,7 +66,7 @@ local ok, err = pcall(function()
 		end
 	end)
 
-	if game.PlaceId == TARGET_PLACE_ID then
+	if game.GameId == TARGET_GAME_ID then
 		if hookmetamethod and getnamecallmethod then
 			local eventsFolder = ReplicatedStorage:FindFirstChild("events")
 			local afkRemote = eventsFolder and eventsFolder:FindFirstChild("afk")
