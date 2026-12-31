@@ -111,6 +111,9 @@ local ok, err = pcall(function()
 	end)
 
 	if game.GameId == TARGET_GAME_ID then
+		local Event = game:GetService("ReplicatedStorage").events.afk
+		Event:FireServer(false)
+
 		if hookmetamethod and getnamecallmethod then
 			local eventsFolder = ReplicatedStorage:FindFirstChild("events")
 			local afkRemote = eventsFolder and eventsFolder:FindFirstChild("afk")
