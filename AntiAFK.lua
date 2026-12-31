@@ -13,22 +13,18 @@ local TARGET_GAME_ID = 5750914919
 local env = (getgenv and getgenv()) or _G
 local FLAG = "__AntiAFK_Running"
 
-local function reportError(msg)
-	local text = "[Anti-AFK ERROR] " .. tostring(msg)
-
-	task.spawn(error, text)
-
+local function sendChatMessage(text, color3, hexColor)
 	pcall(function()
 		if TextChatService.ChatVersion == Enum.ChatVersion.TextChatService then
 			local channels = TextChatService:FindFirstChild("TextChannels")
 			local general = channels and channels:FindFirstChild("RBXGeneral")
 			if general then
-				general:DisplaySystemMessage('<font color="#FF3C3C">' .. text .. "</font>")
+				general:DisplaySystemMessage('<font color="' .. hexColor .. '">' .. text .. "</font>")
 			end
 		else
 			StarterGui:SetCore("ChatMakeSystemMessage", {
 				Text = text,
-				Color = Color3.fromRGB(255, 60, 60),
+				Color = color3,
 				Font = Enum.Font.SourceSansBold,
 				FontSize = Enum.FontSize.Size18,
 			})
@@ -36,10 +32,25 @@ local function reportError(msg)
 	end)
 end
 
+local function reportInfo(msg)
+	local text = "[Anti-AFK] " .. tostring(msg)
+	print(text)
+	sendChatMessage(text, Color3.fromRGB(255, 200, 60), "#FFC83C")
+end
+
+local function reportError(msg)
+	local text = "[Anti-AFK ERROR] " .. tostring(msg)
+	task.spawn(error, text)
+	sendChatMessage(text, Color3.fromRGB(255, 60, 60), "#FF3C3C")
+end
+
 local existing = env[FLAG]
-if existing and existing.player and existing.player.Parent then
-	reportError("Already running. Second instance cancelled.")
-	return
+if existing then
+	if existing.cleanup then
+		pcall(existing.cleanup)
+	end
+	env[FLAG] = nil
+	reportInfo("First instance cancelled. Starting new instance.")
 end
 
 local ok, err = pcall(function()
@@ -52,11 +63,44 @@ local ok, err = pcall(function()
 		error("LocalPlayer not found")
 	end
 
-	local state = { player = player }
+	local state = {
+		player = player,
+		active = true,
+	}
 	env[FLAG] = state
 
 	local connection
+	local ancestryConnection
+	local oldNamecall
+
+	local function cleanup()
+		if not state.active then
+			return
+		end
+		state.active = false
+
+		if connection then
+			connection:Disconnect()
+			connection = nil
+		end
+		if ancestryConnection then
+			ancestryConnection:Disconnect()
+			ancestryConnection = nil
+		end
+		if oldNamecall and hookmetamethod then
+			pcall(hookmetamethod, game, "__namecall", oldNamecall)
+		end
+		if env[FLAG] == state then
+			env[FLAG] = nil
+		end
+	end
+
+	state.cleanup = cleanup
+
 	connection = player.Idled:Connect(function()
+		if not state.active then
+			return
+		end
 		local success, result = pcall(function()
 			VirtualUser:CaptureController()
 			VirtualUser:ClickButton2(Vector2.new(0, 0))
@@ -71,9 +115,8 @@ local ok, err = pcall(function()
 			local eventsFolder = ReplicatedStorage:FindFirstChild("events")
 			local afkRemote = eventsFolder and eventsFolder:FindFirstChild("afk")
 
-			local oldNamecall
 			local hookFn = function(self, ...)
-				if not (checkcaller and checkcaller()) and getnamecallmethod() == "FireServer" then
+				if state.active and not (checkcaller and checkcaller()) and getnamecallmethod() == "FireServer" then
 					if not afkRemote or not afkRemote.Parent then
 						eventsFolder = ReplicatedStorage:FindFirstChild("events")
 						afkRemote = eventsFolder and eventsFolder:FindFirstChild("afk")
@@ -99,14 +142,9 @@ local ok, err = pcall(function()
 		end
 	end
 
-	player.AncestryChanged:Connect(function(_, parent)
+	ancestryConnection = player.AncestryChanged:Connect(function(_, parent)
 		if not parent then
-			if env[FLAG] == state then
-				env[FLAG] = nil
-			end
-			if connection then
-				connection:Disconnect()
-			end
+			cleanup()
 		end
 	end)
 end)
